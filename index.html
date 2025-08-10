@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مواقيت الصلاة</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik&family=Tajawal:wght@200;300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(45deg,#240156,#244635);
+            font-family: 'Tajawal', sans-serif;
+        }
+        #cityname {
+            color: white;
+            font-size: 100px;
+            font-weight: 400;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            margin: 0;
+        }
+        .card {
+            width: 12%;
+            height: 120px;
+            border-radius: 20px;
+            background-color: aliceblue;
+            font-size: 20px;
+            box-shadow: 0 10px 5px rgba(0, 0, 0, 0.3);
+        }
+        .haeder {
+            background-color: #c2a0f1;
+            color: #130707;
+            text-align: center;
+            font-size: 15px;
+        }
+        .haeder h1 {
+            font-weight: 400;
+            padding: 5px;
+        }
+        .center {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+<body style="direction: rtl;">
+    <div class="container" style="margin-top: 50px; height: 100vh;">
+        <!-- المدينة + التاريخ -->
+        <div style="color: white;">
+            <h1 id="cityname">الرياض</h1> 
+            <h6 id="data" style="font-size: 20px; font-weight:200;"></h6>
+        </div>
+        <hr style="margin: 0px 50px; border-color: #8268a665;">
+        
+        <!-- مواقيت الصلاة -->
+        <div class="center" style="height: 300px; margin-top:80px ; justify-content: space-around;">
+            <div class="card"><div class="haeder center"><h1>الفجر</h1></div><div class="body center" style="height: 60%;"><div class="time" id="Fajr-time">--:--</div></div></div>
+            <div class="card"><div class="haeder center"><h1>الظهر</h1></div><div class="body center" style="height: 60%;"><div class="time" id="Dhuhr-time">--:--</div></div></div>
+            <div class="card"><div class="haeder center"><h1>العصر</h1></div><div class="body center" style="height: 60%;"><div class="time" id="Asr-time">--:--</div></div></div>
+            <div class="card"><div class="haeder center"><h1>المغرب</h1></div><div class="body center" style="height: 60%;"><div class="time" id="Maghrib-time">--:--</div></div></div>
+            <div class="card"><div class="haeder center"><h1>العشاء</h1></div><div class="body center" style="height: 60%;"><div class="time" id="Isha-time">--:--</div></div></div>
+        </div>
+
+        <!-- اختيار المدينة -->
+        <div class="center" style="margin-top: 40px;">
+            <select id="city-select" style="text-align: center; width: 500px; height: 35px; font-size: 18px; font-family:'Tajawal',sans-serif; background: none; color: white; border-radius: 20px; padding: 5px;">
+                <option selected>الرياض</option>
+                <option>جدة</option>
+                <option>الشرقية</option>
+                <option>مكة</option>
+            </select>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        const cityMap = {
+            "الرياض": "Riyadh",
+            "جدة": "Jeddah",
+            "الشرقية": "Sharqiyah",
+            "مكة": "Makkah"
+        };
+
+        function fillTimeForPrayer(id, time) {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = time;
+        }
+
+        function loadPrayerTimes(cityNameAr) {
+            let cityNameEn = cityMap[cityNameAr];
+            let params = {
+                city: cityNameEn,
+                country: "Saudi Arabia",
+                method: 4,
+                month: new Date().getMonth() + 1,
+                year: new Date().getFullYear()
+            };
+
+            axios.get('https://api.aladhan.com/v1/calendarByCity', { params })
+                .then(function (response) {
+                    const today = new Date().getDate() - 1;
+                    const todayData = response.data.data[today];
+                    const timings = todayData.timings;
+
+                    fillTimeForPrayer("Fajr-time", timings.Fajr);
+                    fillTimeForPrayer("Dhuhr-time", timings.Dhuhr);
+                    fillTimeForPrayer("Asr-time", timings.Asr);
+                    fillTimeForPrayer("Maghrib-time", timings.Maghrib);
+                    fillTimeForPrayer("Isha-time", timings.Isha);
+
+                    const readableDate = todayData.date.readable;
+                    const weekday = todayData.date.hijri.weekday.ar;
+                    const fullDate = `${weekday} ${readableDate}`;
+
+                    document.getElementById("data").innerHTML = fullDate;
+                    document.getElementById("cityname").innerHTML = cityNameAr;
+                })
+                .catch(function (error) {
+                    console.error("حدث خطأ:", error);
+                });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const citySelect = document.getElementById("city-select");
+
+            loadPrayerTimes(citySelect.value);
+
+            citySelect.addEventListener("change", function () {
+                loadPrayerTimes(this.value);
+            });
+        });
+    </script>
+</body>
+</html>
